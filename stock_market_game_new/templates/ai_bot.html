@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Market Game - AI Assistant{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <nav class="mb-8">
+        <a href="/" class="text-blue-400 hover:text-blue-300 transition">
+            <i class="fas fa-home"></i> Back to Home
+        </a>
+    </nav>
+
+    <header class="text-center mb-12">
+        <h1 class="text-4xl font-bold mb-4 text-cyan-400">
+            <i class="fas fa-robot"></i> AI Trading Assistant
+        </h1>
+        <p class="text-xl text-gray-400">Get expert advice and answers to your trading questions</p>
+    </header>
+
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-gray-800 rounded-lg p-8">
+            <div class="text-center mb-8">
+                <div class="w-24 h-24 bg-cyan-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-brain text-4xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-cyan-400 mb-2">MarketBot AI</h2>
+                <p class="text-gray-400">Your intelligent trading companion with 24/7 availability</p>
+            </div>
+
+            <div id="chat-window" class="bg-gray-900 rounded-lg p-6 h-96 overflow-y-auto mb-6">
+                <div class="text-center text-gray-500 py-8">
+                    <i class="fas fa-comments text-3xl mb-4"></i>
+                    <p>Start a conversation with MarketBot AI</p>
+                </div>
+            </div>
+
+            <div class="flex gap-4 mb-6">
+                <input type="text" id="user-input" placeholder="Ask me anything about stock trading..." class="flex-1 bg-gray-700 text-white p-4 rounded-lg">
+                <button onclick="sendMessage()" class="bg-cyan-600 hover:bg-cyan-700 px-8 py-4 rounded-lg transition">
+                    <i class="fas fa-paper-plane text-xl"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button onclick="quickQuestion('What is diversification?')" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm">What is diversification?</button>
+                <button onclick="quickQuestion('When should I sell stocks?')" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm">When should I sell?</button>
+                <button onclick="quickQuestion('What is market volatility?')" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm">What is volatility?</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isTyping = false;
+
+    async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const message = input.value.trim();
+        if (!message || isTyping) return;
+
+        addMessage('user', message);
+        input.value = '';
+        isTyping = true;
+
+        try {
+            const response = await fetch('/api/ai-chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: message })
+            });
+            const result = await response.json();
+            addMessage('bot', result.response);
+        } catch (error) {
+            addMessage('bot', 'Sorry, I encountered an error. Please try again.');
+        }
+        isTyping = false;
+    }
+
+    function addMessage(sender, message) {
+        const chatWindow = document.getElementById('chat-window');
+        if (chatWindow.querySelector('.text-center')) {
+            chatWindow.innerHTML = '';
+        }
+        const msgEl = document.createElement('div');
+        msgEl.className = 'mb-4 flex ' + (sender === 'user' ? 'justify-end' : 'justify-start');
+        const content = document.createElement('div');
+        content.className = 'max-w-xs px-4 py-2 rounded-lg ' + (sender === 'user' ? 'bg-cyan-600 text-white' : 'bg-gray-700 text-gray-200');
+        content.textContent = message;
+        msgEl.appendChild(content);
+        chatWindow.appendChild(msgEl);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function quickQuestion(q) {
+        document.getElementById('user-input').value = q;
+        sendMessage();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        addMessage('bot', 'Hello! I\'m MarketBot. How can I help you with stock trading today?');
+    });
+</script>
+{% endblock %}

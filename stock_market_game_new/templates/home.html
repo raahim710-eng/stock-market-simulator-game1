@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Market Game - Home{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-16">
+    <header class="text-center mb-16">
+        <h1 class="text-6xl font-bold mb-4 text-blue-400">
+            <i class="fas fa-chart-line"></i> Stock Market Game
+        </h1>
+        <p class="text-xl text-gray-400 mb-8">Learn, Trade, and Compete in the World of Stocks</p>
+        <p class="text-lg text-gray-300">Master the art of stock trading with AI guidance, interactive tutorials, and real-time multiplayer action.</p>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-6xl mx-auto">
+        <div class="bg-gray-800 rounded-xl p-8 hover:bg-gray-700 transition-all duration-300 transform hover:scale-105 cursor-pointer" onclick="window.location.href='/game'">
+            <div class="text-center">
+                <div class="bg-blue-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-gamepad text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-4 text-blue-400">Play Game</h3>
+                <p class="text-gray-300 mb-6">Start trading stocks in our interactive simulation. Buy low, sell high, and build your portfolio.</p>
+            </div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-8 hover:bg-gray-700 transition-all duration-300 transform hover:scale-105 cursor-pointer" onclick="window.location.href='/tutorial'">
+            <div class="text-center">
+                <div class="bg-purple-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-graduation-cap text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-4 text-purple-400">Tutorial</h3>
+                <p class="text-gray-300 mb-6">Learn the fundamentals of stock trading with our comprehensive tutorials.</p>
+            </div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-8 hover:bg-gray-700 transition-all duration-300 transform hover:scale-105 cursor-pointer" onclick="window.location.href='/online'">
+            <div class="text-center">
+                <div class="bg-green-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-users text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-4 text-green-400">Play Online</h3>
+                <p class="text-gray-300 mb-6">Compete against other players in real-time multiplayer battles.</p>
+            </div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-8 hover:bg-gray-700 transition-all duration-300 transform hover:scale-105 cursor-pointer" onclick="window.location.href='/ai-bot'">
+            <div class="text-center">
+                <div class="bg-cyan-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-robot text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-4 text-cyan-400">AI Assistant</h3>
+                <p class="text-gray-300 mb-6">Get trading advice from our AI expert, available 24/7.</p>
+            </div>
+        </div>
+    </div>
+    <div class="mt-8 text-center">
+        <a href="/download/app.py" class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition">Download Source</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Market Game - Tutorial{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <nav class="mb-8">
+        <a href="/" class="text-blue-400 hover:text-blue-300 transition">
+            <i class="fas fa-home"></i> Back to Home
+        </a>
+    </nav>
+
+    <header class="text-center mb-12">
+        <h1 class="text-4xl font-bold mb-4 text-purple-400">
+            <i class="fas fa-graduation-cap"></i> Stock Trading Tutorial
+        </h1>
+        <p class="text-xl text-gray-400">Master the fundamentals of stock market investing</p>
+    </header>
+
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-gray-800 rounded-lg p-6 mb-8">
+            <h2 class="text-2xl font-semibold mb-4 text-purple-400">Select a Lesson</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="lesson-buttons"></div>
+        </div>
+
+        <div id="lesson-display" class="hidden bg-gray-800 rounded-lg p-8 mb-8">
+            <h2 class="text-3xl font-bold text-purple-400 mb-6" id="lesson-title"></h2>
+            <p class="text-gray-300 text-lg leading-relaxed mb-8" id="lesson-content"></p>
+            <div class="bg-gray-700 rounded-lg p-6 mb-8">
+                <h3 class="text-xl font-semibold mb-4 text-yellow-400">
+                    <i class="fas fa-lightbulb"></i> Key Tips & Strategies
+                </h3>
+                <ul id="lesson-tips" class="space-y-3"></ul>
+            </div>
+            <div class="flex justify-between items-center gap-4">
+                <button id="prev-lesson" class="bg-gray-600 hover:bg-gray-500 px-6 py-3 rounded-lg transition">Previous</button>
+                <button id="next-lesson" class="bg-purple-600 hover:bg-purple-700 px-6 py-3 rounded-lg transition">Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let lessons = [];
+    let currentLessonIndex = -1;
+
+    async function loadLessons() {
+        try {
+            const response = await fetch('/api/lessons');
+            lessons = await response.json();
+            displayLessonButtons();
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+
+    function displayLessonButtons() {
+        const container = document.getElementById('lesson-buttons');
+        container.innerHTML = '';
+        lessons.forEach((lesson, index) => {
+            const button = document.createElement('button');
+            button.className = 'bg-gray-700 hover:bg-gray-600 p-4 rounded-lg text-left transition';
+            button.innerHTML = '<h3 class="font-semibold text-purple-400">' + lesson.title + '</h3><p class="text-sm text-gray-400">Lesson ' + lesson.id + '</p>';
+            button.onclick = () => showLesson(index);
+            container.appendChild(button);
+        });
+    }
+
+    function showLesson(index) {
+        currentLessonIndex = index;
+        const lesson = lessons[index];
+        document.getElementById('lesson-display').classList.remove('hidden');
+        document.getElementById('lesson-title').textContent = lesson.title;
+        document.getElementById('lesson-content').textContent = lesson.content;
+        const tipsContainer = document.getElementById('lesson-tips');
+        tipsContainer.innerHTML = '';
+        lesson.tips.forEach(tip => {
+            tipsContainer.innerHTML += '<li class="flex items-start"><i class="fas fa-check-circle text-green-400 mt-1 mr-3"></i><span class="text-gray-300">' + tip + '</span></li>';
+        });
+        updateNavigation();
+    }
+
+    function updateNavigation() {
+        document.getElementById('prev-lesson').disabled = currentLessonIndex <= 0;
+        document.getElementById('next-lesson').disabled = currentLessonIndex >= lessons.length - 1;
+        document.getElementById('prev-lesson').onclick = () => currentLessonIndex > 0 && showLesson(currentLessonIndex - 1);
+        document.getElementById('next-lesson').onclick = () => currentLessonIndex < lessons.length - 1 && showLesson(currentLessonIndex + 1);
+    }
+
+    document.addEventListener('DOMContentLoaded', loadLessons);
+</script>
+{% endblock %}

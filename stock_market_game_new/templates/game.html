@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+
+{% block title %}Stock Market Game{% endblock %}
+
+{% block extra_head %}
+<style>
+    @keyframes bounce {
+        0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+        40% { transform: translateY(-10px); }
+        60% { transform: translateY(-5px); }
+    }
+    .bounce { animation: bounce 0.6s; }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.5s ease-out; }
+    @keyframes confetti {
+        0% { transform: rotateZ(15deg); }
+        25% { transform: rotateZ(-15deg); }
+        50% { transform: rotateZ(15deg); }
+        75% { transform: rotateZ(-15deg); }
+        100% { transform: rotateZ(0deg); }
+    }
+    .confetti { animation: confetti 1s ease-in-out; }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+    .pulse { animation: pulse 0.3s ease-in-out; }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.3s ease-in-out; }
+    @keyframes rainbow {
+        0% { background: linear-gradient(45deg, #ff0000, #ff7f00); }
+        25% { background: linear-gradient(45deg, #ff7f00, #ffff00); }
+        50% { background: linear-gradient(45deg, #ffff00, #00ff00); }
+        75% { background: linear-gradient(45deg, #00ff00, #0000ff); }
+        100% { background: linear-gradient(45deg, #0000ff, #ff0000); }
+    }
+    .rainbow { animation: rainbow 2s linear infinite; }
+    @keyframes sparkle {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    .sparkle { animation: sparkle 1s ease-in-out infinite; }
+    .achievement-popup {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        z-index: 1000;
+        animation: slideInRight 0.5s ease-out;
+    }
+    @keyframes slideInRight {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    .level-up {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 20px;
+        text-align: center;
+        z-index: 2000;
+        animation: bounce 0.6s ease-out;
+    }
+    .combo-indicator {
+        position: fixed;
+        top: 100px;
+        right: 20px;
+        background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        color: white;
+        padding: 10px 15px;
+        border-radius: 25px;
+        font-weight: bold;
+        z-index: 999;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <nav class="mb-8"><a href="/" class="text-blue-400 hover:text-blue-300 transition"><i class="fas fa-home"></i> Back to Home</a></nav>
+    <header class="text-center mb-12">
+        <h1 class="text-5xl font-bold mb-4 text-blue-400"><i class="fas fa-chart-line"></i> Stock Market Game</h1>
+        <p class="text-xl text-gray-400">Compete against the market for 7 days!</p>
+        <div class="mt-6 max-w-md mx-auto">
+            <div class="bg-gray-700 rounded-full h-4 mb-2">
+                <div id="progress-bar" class="bg-gradient-to-r from-blue-500 to-green-500 h-4 rounded-full transition-all duration-500" style="width: 14.28%"></div>
+            </div>
+            <p class="text-sm text-gray-400">Day <span id="progress-day">1</span> of 7</p>
+        </div>
+    </header>
+
+    <div class="bg-gradient-to-r from-blue-800 to-blue-600 rounded-lg p-8 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-6 text-center">
+            <div><h3 class="text-gray-300 mb-2">Day</h3><p class="text-4xl font-bold" id="current-day">1</p><p class="text-gray-300 text-sm">of 7</p></div>
+            <div><h3 class="text-gray-300 mb-2">Cash</h3><p class="text-4xl font-bold text-green-300" id="cash-balance">$1,000</p></div>
+            <div><h3 class="text-gray-300 mb-2">Portfolio Value</h3><p class="text-4xl font-bold text-yellow-300" id="portfolio-value">$1,000</p></div>
+            <div><h3 class="text-gray-300 mb-2">Level</h3><p class="text-4xl font-bold text-purple-300" id="player-level">1</p><p class="text-gray-300 text-sm"><span id="player-exp">0</span> XP</p></div>
+            <div><h3 class="text-gray-300 mb-2">Status</h3><p class="text-3xl font-bold" id="game-status">Active</p></div>
+        </div>
+    </div>
+
+    <!-- Achievements Section -->
+    <div class="bg-gray-800 rounded-lg p-6 mb-8">
+        <h2 class="text-2xl font-bold text-yellow-400 mb-4"><i class="fas fa-trophy"></i> Achievements</h2>
+        <div id="achievements-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-handshake text-2xl mb-2"></i>
+                <p class="text-sm">First Trade!</p>
+            </div>
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-dollar-sign text-2xl mb-2"></i>
+                <p class="text-sm">Profit Maker</p>
+            </div>
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-chart-line text-2xl mb-2"></i>
+                <p class="text-sm">Profit Master</p>
+            </div>
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-briefcase text-2xl mb-2"></i>
+                <p class="text-sm">Diversified</p>
+            </div>
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-star text-2xl mb-2"></i>
+                <p class="text-sm">Perfect Day</p>
+            </div>
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-shield-alt text-2xl mb-2"></i>
+                <p class="text-sm">Market Survivor</p>
+            </div>
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-exchange-alt text-2xl mb-2"></i>
+                <p class="text-sm">Active Trader</p>
+            </div>
+            <div class="bg-gray-700 p-3 rounded text-center opacity-50">
+                <i class="fas fa-crown text-2xl mb-2"></i>
+                <p class="text-sm">Millionaire</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="news-container" class="hidden mb-8"><div class="bg-yellow-900 border-l-4 border-yellow-500 p-6 rounded"><div class="flex items-start"><div class="text-3xl mr-4">📰</div><div><h3 class="font-bold text-xl text-yellow-300" id="news-title"></h3><p class="text-gray-200" id="news-effect"></p></div></div></div></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h2 class="text-2xl font-bold text-green-400 mb-6"><i class="fas fa-briefcase"></i> Your Portfolio</h2>
+            <canvas id="portfolioChart" width="400" height="200"></canvas>
+            <div id="holdings" class="space-y-3 mt-4"><p class="text-gray-400">Initializing...</p></div>
+        </div>
+
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h2 class="text-2xl font-bold text-blue-400 mb-6"><i class="fas fa-dollar-sign"></i> Stock Prices</h2>
+            <div id="stocks-list" class="space-y-3"><p class="text-gray-400">Loading prices...</p></div>
+        </div>
+
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h2 class="text-2xl font-bold text-purple-400 mb-6"><i class="fas fa-exchange-alt"></i> Take Action</h2>
+            <div class="space-y-4">
+                <div class="bg-gray-700 p-4 rounded">
+                    <h3 class="font-bold text-green-400 mb-3">💚 Buy Stock</h3>
+                    <select id="buy-stock" class="w-full bg-gray-600 text-white p-2 rounded mb-2"><option value="">Select stock...</option></select>
+                    <input type="number" id="buy-qty" min="1" value="1" class="w-full bg-gray-600 text-white p-2 rounded mb-2">
+                    <button onclick="performBuy()" class="w-full bg-green-600 hover:bg-green-700 px-4 py-2 rounded font-bold">Buy</button>
+                </div>
+                <div class="bg-gray-700 p-4 rounded">
+                    <h3 class="font-bold text-red-400 mb-3">❤️ Sell Stock</h3>
+                    <select id="sell-stock" class="w-full bg-gray-600 text-white p-2 rounded mb-2"><option value="">Select stock...</option></select>
+                    <input type="number" id="sell-qty" min="1" value="1" class="w-full bg-gray-600 text-white p-2 rounded mb-2">
+                    <button onclick="performSell()" class="w-full bg-red-600 hover:bg-red-700 px-4 py-2 rounded font-bold">Sell</button>
+                </div>
+                <button onclick="performSkip()" class="w-full bg-gray-600 hover:bg-gray-500 px-4 py-3 rounded font-bold">⏭️ Skip This Day</button>
+            </div>
+            <div id="message" class="mt-4 p-4 rounded hidden"></div>
+            <div id="tip" class="mt-4 p-4 bg-blue-900 border-l-4 border-blue-500 rounded hidden">
+                <div class="flex items-start"><div class="text-2xl mr-3">💡</div><div><h4 class="font-bold text-blue-300">Trading Tip</h4><p id="tip-text" class="text-gray-200 text-sm"></p></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-over-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg p-8 max-w-lg w-full mx-4 text-center">
+            <div id="result-icon" class="text-6xl mb-6"></div>
+            <h2 id="result-title" class="text-4xl font-bold mb-4"></h2>
+            <p id="result-message" class="text-gray-300 text-lg mb-6"></p>
+            <div class="bg-gray-700 p-4 rounded mb-6 text-left">
+                <p class="text-sm text-gray-400 mb-2">Final Results:</p>
+                <p>Starting Cash: <span id="result-start" class="font-bold text-yellow-300"></span></p>
+                <p>Final Value: <span id="result-final" class="font-bold text-green-300"></span></p>
+                <p>Profit/Loss: <span id="result-diff" class="font-bold"></span></p>
+            </div>
+            <button onclick="location.reload()" class="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded font-bold">Play Again</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUserId = 'player_' + Math.random().toString(36).substr(2, 9);
+    let gameData = {};
+    let playerLevel = 1;
+    let playerExp = 0;
+    let unlockedAchievements = [];
+    let comboCount = 0;
+    let lastTradeProfit = 0;
+    let portfolioChart;
+
+    const tradingTips = ["Diversify your portfolio!","Buy low, sell high!","Watch news events!","Don't invest more than you can lose","Patience is key","Research before investing","Market trends unpredictable","Set investment goals"];
+
+    // Sound effects using Web Audio API
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(frequency, duration, type = 'sine') {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        oscillator.frequency.value = frequency;
+        oscillator.type = type;
+
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + duration);
+    }
+
+    function playBuySound() {
+        playSound(523, 0.1); // C5 note
+        setTimeout(() => playSound(659, 0.1), 50); // E5 note
+    }
+
+    function playSellSound() {
+        playSound(392, 0.1); // G4 note
+        setTimeout(() => playSound(523, 0.1), 50); // C5 note
+    }
+
+    function playAchievementSound() {
+        playSound(523, 0.1); // C5
+        setTimeout(() => playSound(659, 0.1), 100); // E5
+        setTimeout(() => playSound(784, 0.1), 200); // G5
+        setTimeout(() => playSound(1047, 0.2), 300); // C6
+    }
+
+    function playLevelUpSound() {
+        for (let i = 0; i < 5; i++) {
+            setTimeout(() => playSound(523 + (i * 100), 0.15), i * 100);
+        }
+    }
+
+    function showAchievementPopup(achievement) {
+        const popup = document.createElement('div');
+        popup.className = 'achievement-popup';
+        popup.innerHTML = `
+            <div class="flex items-center">
+                <i class="fas fa-${achievement.icon} text-2xl mr-3"></i>
+                <div>
+                    <h4 class="font-bold">${achievement.name}</h4>
+                    <p class="text-sm">${achievement.description}</p>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(popup);
+
+        playAchievementSound();
+
+        setTimeout(() => {
+            popup.style.animation = 'slideInRight 0.5s ease-out reverse';
+            setTimeout(() => popup.remove(), 500);
+        }, 3000);
+    }
+
+    function showLevelUp(newLevel) {
+        const levelUpDiv = document.createElement('div');
+        levelUpDiv.className = 'level-up';
+        levelUpDiv.innerHTML = `
+            <i class="fas fa-level-up-alt text-5xl mb-4"></i>
+            <h2 class="text-3xl font-bold mb-2">LEVEL UP!</h2>
+            <p class="text-xl">You reached Level ${newLevel}!</p>
+        `;
+        document.body.appendChild(levelUpDiv);
+
+        playLevelUpSound();
+
+        setTimeout(() => levelUpDiv.remove(), 3000);
+    }
+
+    function updateCombo() {
+        if (lastTradeProfit > 0) {
+            comboCount++;
+            if (comboCount > 1) {
+                const comboDiv = document.createElement('div');
+                comboDiv.className = 'combo-indicator';
+                comboDiv.innerHTML = `?? ${comboCount}x COMBO!`;
+                document.body.appendChild(comboDiv);
+
+                setTimeout(() => comboDiv.remove(), 2000);
+            }
+        } else {
+            comboCount = 0;
+        }
+    }
+
+    function animateElement(elementId, animation) {
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.classList.add(animation);
+            setTimeout(() => element.classList.remove(animation), 600);
+        }
+    }
+
+    function updatePortfolioChart() {
+        const ctx = document.getElementById('portfolioChart').getContext('2d');
+        const labels = Object.keys(gameData.portfolio.holdings);
+        const data = Object.values(gameData.portfolio.holdings);
+
+        if (portfolioChart) {
+            portfolioChart.destroy();
+        }
+
+        portfolioChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: [
+                        '#FF6384',
+                        '#36A2EB',
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF',
+                        '#FF9F40'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Portfolio Distribution'
+                    }
+                }
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', initializeGame);
+
+    async function initializeGame() {
+        try {
+            const resp = await fetch('/api/game-state/' + currentUserId);
+            gameData = await resp.json();
+            updateDisplay();
+            updatePortfolioChart();
+        } catch (e) { console.error(e); }
+    }
+
+    async function updateDisplay() {
+        try {
+            const resp = await fetch('/api/game-state/' + currentUserId);
+            gameData = await resp.json();
+            document.getElementById('current-day').textContent = gameData.current_day;
+            document.getElementById('cash-balance').textContent = '$' + gameData.portfolio.cash.toFixed(0);
+            document.getElementById('portfolio-value').textContent = '$' + gameData.portfolio_value.toFixed(0);
+            document.getElementById('game-status').textContent = gameData.game_status === 'active' ? 'Active' : gameData.game_status.toUpperCase();
+            document.getElementById('progress-bar').style.width = (gameData.current_day / 7 * 100) + '%';
+            document.getElementById('progress-day').textContent = gameData.current_day;
+
+            if (gameData.game_status !== 'active') showGameOver(gameData.game_status === 'won', gameData);
+
+            const h = document.getElementById('holdings');
+            h.innerHTML = '';
+            Object.entries(gameData.portfolio.holdings).forEach(([s, q]) => {
+                if (q > 0) h.innerHTML += `<div class="flex justify-between py-2 border-b border-gray-700"><span>${s}: ${q} shares</span><span class="text-green-400">$${(q * gameData.stocks[s]).toFixed(0)}</span></div>`;
+            });
+            if (h.innerHTML === '') h.innerHTML = '<p class="text-gray-500">No stocks owned</p>';
+
+            const sl = document.getElementById('stocks-list');
+            sl.innerHTML = '';
+            Object.entries(gameData.stocks).forEach(([s, p]) => {
+                sl.innerHTML += `<div class="bg-gray-700 p-3 rounded flex justify-between"><span class="font-bold">${s}</span><span class="text-yellow-300 font-bold">$${p.toFixed(2)}</span></div>`;
+            });
+            populateSelects();
+
+            // Load level and achievements
+            await updateLevel();
+            await checkAchievements();
+            updatePortfolioChart();
+        } catch (e) { console.error(e); }
+    }
+
+    function populateSelects() {
+        const bs = document.getElementById('buy-stock');
+        const ss = document.getElementById('sell-stock');
+        bs.innerHTML = '<option value="">Select stock...</option>';
+        ss.innerHTML = '<option value="">Select stock...</option>';
+        Object.entries(gameData.stocks).forEach(([s, p]) => {
+            bs.innerHTML += `<option value="${s}">${s} - $${p.toFixed(2)}</option>`;
+            if (gameData.portfolio.holdings[s] > 0) ss.innerHTML += `<option value="${s}">${s} - ${gameData.portfolio.holdings[s]} shares</option>`;
+        });
+    }
+
+    async function checkAchievements() {
+        try {
+            const resp = await fetch('/api/achievements/' + currentUserId);
+            const data = await resp.json();
+
+            // Check for new achievements
+            data.achievements.forEach(achievementId => {
+                if (!unlockedAchievements.includes(achievementId)) {
+                    unlockedAchievements.push(achievementId);
+                    const achievement = data.all_achievements[achievementId];
+                    if (achievement) {
+                        showAchievementPopup(achievement);
+                        updateAchievementDisplay(achievementId, true);
+                    }
+                }
+            });
+        } catch (e) { console.error('Error checking achievements:', e); }
+    }
+
+    async function updateLevel() {
+        try {
+            const resp = await fetch('/api/level/' + currentUserId);
+            const levelData = await resp.json();
+
+            const oldLevel = playerLevel;
+            playerLevel = levelData.level;
+            playerExp = levelData.experience;
+
+            document.getElementById('player-level').textContent = playerLevel;
+            document.getElementById('player-exp').textContent = playerExp;
+
+            if (playerLevel > oldLevel) {
+                showLevelUp(playerLevel);
+                animateElement('player-level', 'bounce');
+            }
+        } catch (e) { console.error('Error updating level:', e); }
+    }
+
+    function updateAchievementDisplay(achievementId, unlocked) {
+        const achievementIcons = {
+            'first_trade': 'fa-handshake',
+            'profit_100': 'fa-dollar-sign',
+            'profit_500': 'fa-chart-line',
+            'diversified': 'fa-briefcase',
+            'perfect_day': 'fa-star',
+            'survivor': 'fa-shield-alt',
+            'trader_10': 'fa-exchange-alt',
+            'millionaire': 'fa-crown'
+        };
+
+        const achievementNames = {
+            'first_trade': 'First Trade!',
+            'profit_100': 'Profit Maker',
+            'profit_500': 'Profit Master',
+            'diversified': 'Diversified',
+            'perfect_day': 'Perfect Day',
+            'survivor': 'Market Survivor',
+            'trader_10': 'Active Trader',
+            'millionaire': 'Millionaire'
+        };
+
+        // Find and update the achievement in the grid
+        const achievementElements = document.querySelectorAll('#achievements-grid > div');
+        achievementElements.forEach(element => {
+            const icon = element.querySelector('i');
+            const name = element.querySelector('p');
+            if (icon && name && achievementIcons[achievementId] && achievementNames[achievementId]) {
+                if (icon.className.includes(achievementIcons[achievementId]) && name.textContent === achievementNames[achievementId]) {
+                    if (unlocked) {
+                        element.classList.remove('opacity-50');
+                        element.classList.add('bg-gradient-to-r', 'from-yellow-600', 'to-orange-600', 'sparkle');
+                        animateElement(element.id || 'achievements-grid', 'bounce');
+                    }
+                }
+            }
+        });
+    }
+
+    async function performBuy() {
+        const s = document.getElementById('buy-stock').value;
+        const q = parseInt(document.getElementById('buy-qty').value);
+        if (!s || q < 1) { showMessage('Please select stock and quantity', 'error'); animateElement('buy-stock', 'shake'); return; }
+        try {
+            animateElement('cash-balance', 'pulse');
+            const resp = await fetch('/api/buy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: currentUserId, symbol: s, quantity: q }) });
+            const r = await resp.json();
+            showMessage(r.message, r.success ? 'success' : 'error');
+            if (r.success) {
+                playBuySound();
+                showTip();
+                checkAchievements();
+                updateLevel();
+            } else {
+                animateElement('buy-stock', 'shake');
+            }
+            updateDisplay();
+        } catch (e) { showMessage('Error executing trade', 'error'); }
+    }
+
+    async function performSell() {
+        const s = document.getElementById('sell-stock').value;
+        const q = parseInt(document.getElementById('sell-qty').value);
+        if (!s || q < 1) { showMessage('Please select stock and quantity', 'error'); animateElement('sell-stock', 'shake'); return; }
+        try {
+            animateElement('portfolio-value', 'pulse');
+            const resp = await fetch('/api/sell', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: currentUserId, symbol: s, quantity: q }) });
+            const r = await resp.json();
+            showMessage(r.message, r.success ? 'success' : 'error');
+            if (r.success) {
+                playSellSound();
+                showTip();
+                checkAchievements();
+                updateLevel();
+                updateCombo();
+            } else {
+                animateElement('sell-stock', 'shake');
+            }
+            updateDisplay();
+        } catch (e) { showMessage('Error executing trade', 'error'); }
+    }
+
+    async function performSkip() {
+        try {
+            const resp = await fetch('/api/skip/' + currentUserId, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+            const r = await resp.json();
+            if (r.status.game_status !== 'won' && r.status.game_status !== 'lost') showNews(r.news);
+            showTip();
+            updateDisplay();
+        } catch (e) { showMessage('Error skipping turn', 'error'); }
+    }
+
+    function showNews(n) {
+        const c = document.getElementById('news-container');
+        if (n) {
+            document.getElementById('news-title').textContent = n;
+            document.getElementById('news-effect').textContent = 'Stock prices have changed!';
+            c.classList.remove('hidden');
+            setTimeout(() => c.classList.add('hidden'), 4000);
+        }
+    }
+
+    function showMessage(m, t) {
+        const e = document.getElementById('message');
+        e.textContent = m;
+        e.className = `mt-4 p-4 rounded ${t === 'success' ? 'bg-green-700' : 'bg-red-700'}`;
+        e.classList.remove('hidden');
+        setTimeout(() => e.classList.add('hidden'), 3000);
+    }
+
+    function showTip() {
+        const t = document.getElementById('tip');
+        document.getElementById('tip-text').textContent = tradingTips[Math.floor(Math.random() * tradingTips.length)];
+        t.classList.remove('hidden');
+        setTimeout(() => t.classList.add('hidden'), 5000);
+    }
+
+    function showGameOver(won, d) {
+        const m = document.getElementById('game-over-modal');
+        const i = document.getElementById('result-icon');
+        const t = document.getElementById('result-title');
+        const msg = document.getElementById('result-message');
+        const diff = d.portfolio_value - d.start_cash;
+        if (won) { i.textContent = '🏆'; t.textContent = 'YOU WIN!'; t.className = 'text-4xl font-bold text-green-400 mb-4'; msg.textContent = 'Congratulations! Portfolio grew!'; }
+        else { i.textContent = '📉'; t.textContent = 'YOU LOST'; t.className = 'text-4xl font-bold text-red-400 mb-4'; msg.textContent = 'Portfolio decreased. Try again!'; }
+        document.getElementById('result-start').textContent = '$' + d.start_cash.toFixed(0);
+        document.getElementById('result-final').textContent = '$' + d.portfolio_value.toFixed(0);
+        document.getElementById('result-diff').textContent = (diff >= 0 ? '+' : '') + '$' + diff.toFixed(0);
+        document.getElementById('result-diff').className = 'font-bold ' + (diff >= 0 ? 'text-green-300' : 'text-red-300');
+        m.classList.remove('hidden');
+    }
+</script>
+{% endblock %}
